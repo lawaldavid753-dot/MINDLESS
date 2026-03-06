@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme Updater</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.box{background:#1e293b;border-radius:16px;padding:36px 40px;max-width:560px;width:100%;box-shadow:0 25px 60px rgba(0,0,0,.5)}
+h1{font-size:22px;margin-bottom:8px}
+.sub{color:#64748b;font-size:13px;margin-bottom:28px;line-height:1.7}
+.uploads{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.upload-card{background:#0b1628;border:2px dashed #2d3f55;border-radius:12px;padding:24px 14px;text-align:center;cursor:pointer;transition:.2s;user-select:none}
+.upload-card:hover,.upload-card.over{border-color:#6366f1;background:rgba(99,102,241,.07)}
+.upload-card.done{border-color:#10b981;border-style:solid;background:rgba(16,185,129,.06)}
+.upload-card .icon{font-size:28px;margin-bottom:8px}
+.upload-card .tick{display:none;font-size:26px;margin-bottom:8px}
+.upload-card.done .icon{display:none}
+.upload-card.done .tick{display:block}
+.card-label{font-size:12px;font-weight:600;color:#94a3b8;margin-bottom:4px}
+.card-sub{font-size:11px;color:#475569}
+.card-name{font-size:11px;color:#34d399;margin-top:6px;word-break:break-all;display:none}
+.upload-card.done .card-name{display:block}
+input[type=file]{display:none}
+.or{text-align:center;color:#2d3f55;font-size:11px;margin:4px 0 12px;letter-spacing:.08em;text-transform:uppercase}
+.manual{display:flex;gap:8px;margin-bottom:6px}
+.manual input{flex:1;background:#0b1628;border:1px solid #2d3f55;border-radius:8px;padding:9px 12px;color:#e2e8f0;font-size:13px;outline:none;transition:.2s}
+.manual input:focus{border-color:#6366f1}
+.manual button{background:#6366f1;color:#fff;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:13px;white-space:nowrap;font-weight:600;transition:.15s}
+.manual button:hover{background:#4f46e5}
+.preview{display:none;align-items:center;gap:14px;background:#0b1628;border-radius:10px;padding:14px 16px;margin:16px 0 4px}
+.logo-thumb{width:56px;height:56px;border-radius:8px;object-fit:contain;border:1px solid #2d3f55;background:#1e293b;flex-shrink:0}
+.swatch{width:48px;height:48px;border-radius:8px;border:2px solid #2d3f55;flex-shrink:0;transition:background .3s}
+.clabel{font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:.07em}
+.cval{font-family:monospace;font-size:15px;font-weight:700;margin-top:4px;color:#e2e8f0}
+.dlbtn{display:none;width:100%;margin-top:16px;background:#10b981;color:#fff;border:none;padding:15px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;transition:.2s}
+.dlbtn:hover{background:#059669}
+.dlbtn.show{display:block}
+.msg{border-radius:8px;padding:11px 14px;font-size:13px;margin-top:12px;display:none;line-height:1.6}
+.msg.ok {background:rgba(16,185,129,.1);color:#34d399;display:block;border:1px solid rgba(16,185,129,.2)}
+.msg.err{background:rgba(239,68,68,.1) ;color:#f87171;display:block;border:1px solid rgba(239,68,68,.2)}
+.msg.inf{background:rgba(99,102,241,.1);color:#a5b4fc;display:block;border:1px solid rgba(99,102,241,.2)}
+.steps{margin-top:22px;background:#0b1628;border-radius:10px;padding:16px 18px;font-size:12px;color:#475569;line-height:2.2;border:1px solid #1e2d40}
+.steps b{color:#64748b}
+code{background:#1e293b;padding:1px 6px;border-radius:4px;font-size:11px;color:#94a3b8;border:1px solid #2d3f55}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>🎨 Theme Updater</h1>
+  <p class="sub">Upload your current <code>index.html</code> + your logo. Works offline — no server needed. Color is fully baked into the output file.</p>
+
+  <div class="uploads">
+    <div class="upload-card" id="htmlCard">
+      <div class="tick">📄 ✅</div>
+      <div class="icon">📄</div>
+      <div class="card-label">index.html</div>
+      <div class="card-sub">Your latest HTML file</div>
+      <div class="card-name" id="htmlName"></div>
+    </div>
+    <input type="file" id="htmlFile" accept=".html,.htm">
+
+    <div class="upload-card" id="logoCard">
+      <div class="tick">🖼️ ✅</div>
+      <div class="icon">🖼️</div>
+      <div class="card-label">Logo Image</div>
+      <div class="card-sub">PNG, JPG, WebP, SVG</div>
+      <div class="card-name" id="logoName"></div>
+    </div>
+    <input type="file" id="logoFile" accept="image/*">
+  </div>
+
+  <div class="or">or skip logo — enter RGB manually</div>
+  <div class="manual">
+    <input type="text" id="rgb" placeholder="e.g. 99, 102, 241">
+    <button onclick="manualApply()">Apply</button>
+  </div>
+
+  <div class="preview" id="prev">
+    <img class="logo-thumb" id="pimg" alt="">
+    <div class="swatch" id="sw"></div>
+    <div>
+      <div class="clabel">Dominant Color</div>
+      <div class="cval" id="cv">—</div>
+    </div>
+  </div>
+
+  <button class="dlbtn" id="dlbtn" onclick="doDownload()">&#x2B07;&#xFE0F;&nbsp; Download Updated index.html</button>
+  <div class="msg" id="msg"></div>
+
+  <div class="steps">
+    <b>How to use:</b><br>
+    1. Upload your latest <code>index.html</code> (left card)<br>
+    2. Upload your logo — color extracted automatically (right card)<br>
+    3. Click the green <b>Download</b> button<br>
+    4. Replace your old <code>index.html</code> with the downloaded file<br>
+    5. Upload to host — theme fully baked in, no caching needed ✅
+  </div>
+</div>
+<script>
+
+function patchHtml(rawHtml, r, g, b) {
+  var dr = Math.max(0, Math.floor(r * 0.8));
+  var dg = Math.max(0, Math.floor(g * 0.8));
+  var db = Math.max(0, Math.floor(b * 0.8));
+
+  var html = rawHtml;
+
+  // 1. Patch the CSS variables — the source of truth
+  html = html.replace(/--accent:\s*[\d\s,]+;/, '--accent: ' + r + ', ' + g + ', ' + b + ';');
+  html = html.replace(/--accent-dark:\s*[\d\s,]+;/, '--accent-dark: ' + dr + ', ' + dg + ', ' + db + ';');
+
+  // 2. Remove the "IMMEDIATELY apply cached color" block — it reads localStorage
+  //    and would override our baked-in vars on every page load
+  html = html.replace(/<script>\s*\/\/ IMMEDIATELY apply cached[\s\S]*?<\/script>/, '');
+
+  // 3. Remove the big "Extract dominant color" block — not needed, color is baked in
+  html = html.replace(/<script>\s*\/\/ Extract dominant color[\s\S]*?<\/script>/, '');
+
+  // 4. Remove theme-loading visibility hide (no longer needed without the scripts)
+  html = html.replace(/html\.theme-loading\s*\{[\s\S]*?\}/g, '');
+  html = html.replace(/html\.theme-loaded\s*\{[\s\S]*?\}/g, '');
+
+  return html;
+}
+
+var loadedHtml = null;
+var currentRgb = null;
+var patched    = null;
+
+setupCard('htmlCard','htmlFile', function(file) {
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    loadedHtml = e.target.result;
+    markCard('htmlCard','htmlName', file.name);
+    tryPatch();
+  };
+  reader.readAsText(file);
+});
+
+setupCard('logoCard','logoFile', function(file) {
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var dataUrl = e.target.result;
+    document.getElementById('pimg').src = dataUrl;
+    var img = new Image();
+    img.onload = function() {
+      var rgb = extractColor(img);
+      if (rgb) {
+        currentRgb = rgb;
+        markCard('logoCard','logoName', file.name);
+        showSwatch(rgb);
+        tryPatch();
+      } else {
+        setMsg('err','Could not extract color. Try entering RGB manually.');
+      }
+    };
+    img.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+});
+
+function setupCard(cardId, inputId, onFile) {
+  var card  = document.getElementById(cardId);
+  var input = document.getElementById(inputId);
+  card.addEventListener('click', function(){ input.click(); });
+  input.addEventListener('change', function(){ if(input.files.length) onFile(input.files[0]); });
+  card.addEventListener('dragover',  function(e){ e.preventDefault(); card.classList.add('over'); });
+  card.addEventListener('dragleave', function(){ card.classList.remove('over'); });
+  card.addEventListener('drop', function(e){
+    e.preventDefault(); card.classList.remove('over');
+    if(e.dataTransfer.files.length) onFile(e.dataTransfer.files[0]);
+  });
+}
+
+function markCard(cardId, nameId, filename) {
+  document.getElementById(cardId).classList.add('done');
+  document.getElementById(nameId).textContent = filename;
+}
+
+function extractColor(img) {
+  try {
+    var canvas = document.createElement('canvas');
+    var scale  = Math.min(1, 100 / Math.max(img.width, img.height));
+    canvas.width  = Math.max(1, Math.floor(img.width  * scale));
+    canvas.height = Math.max(1, Math.floor(img.height * scale));
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    var d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    var freq = {};
+    for (var i = 0; i < d.length; i += 4) {
+      var r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];
+      if (a<128) continue;
+      if (r<30 && g<30 && b<30) continue;
+      if (r>225 && g>225 && b>225) continue;
+      var k=(Math.round(r/8)*8)+','+(Math.round(g/8)*8)+','+(Math.round(b/8)*8);
+      freq[k]=(freq[k]||0)+1;
+    }
+    var best=null,max=0;
+    for (var k in freq){ if(freq[k]>max){ max=freq[k]; best=k; } }
+    return best ? best.replace(/,/g,', ') : null;
+  } catch(e){ return null; }
+}
+
+function manualApply() {
+  var v = document.getElementById('rgb').value.trim();
+  if (/^\d+\s*,\s*\d+\s*,\s*\d+$/.test(v)) {
+    currentRgb = v; showSwatch(v); tryPatch();
+  } else {
+    setMsg('err','Enter RGB like: 99, 102, 241');
+  }
+}
+
+function showSwatch(rgb) {
+  var p = rgb.split(',').map(function(s){ return parseInt(s.trim(),10); });
+  document.getElementById('sw').style.background = 'rgb('+p[0]+','+p[1]+','+p[2]+')';
+  document.getElementById('cv').textContent = 'rgb('+p[0]+', '+p[1]+', '+p[2]+')';
+  document.getElementById('prev').style.display = 'flex';
+}
+
+function tryPatch() {
+  setMsg('',''); hideDl(); patched = null;
+  if (!loadedHtml) { setMsg('inf','Now upload your index.html to continue.'); return; }
+  if (!currentRgb) { setMsg('inf','Now upload your logo (or enter RGB) to continue.'); return; }
+
+  var p = currentRgb.split(',').map(function(s){ return parseInt(s.trim(),10); });
+  var result = patchHtml(loadedHtml, p[0], p[1], p[2]);
+
+  if (result.indexOf('--accent: '+p[0]+', '+p[1]+', '+p[2]+';') === -1) {
+    setMsg('err','Could not find --accent in your index.html. Make sure it has the :root { --accent: ...; } block.');
+    return;
+  }
+
+  patched = result;
+  showDl();
+  setMsg('ok','Theme set to rgb('+p[0]+', '+p[1]+', '+p[2]+') — localStorage scripts removed. Click Download!');
+}
+
+function doDownload() {
+  if (!patched) return;
+  var blob = new Blob([patched], {type:'text/html'});
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href=url; a.download='index.html'; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+
+function setMsg(type,txt) {
+  var el=document.getElementById('msg');
+  if(!type){el.className='msg';el.textContent='';return;}
+  el.className='msg '+type; el.textContent=txt;
+}
+function showDl(){ document.getElementById('dlbtn').className='dlbtn show'; }
+function hideDl() { document.getElementById('dlbtn').className='dlbtn'; }
+</script>
+</body>
+</html>
